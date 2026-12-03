@@ -33,11 +33,8 @@ class ExampleApp extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            SyncStatusBanner(
-              state: SyncState.error,
-              errorText: 'Sync failed. Tap to retry.',
-              onTap: () {},
-            ),
+            // With onTap the error text adds " · Tap to retry"; what a tap does is up to the app.
+            SyncStatusBanner(state: SyncState.error, onTap: () {}),
           ],
         ),
       ),

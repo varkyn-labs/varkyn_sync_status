@@ -28,17 +28,38 @@ SyncStatusBanner _banner(
 
 const _texts = {
   SyncState.offline: 'Offline · 3 changes waiting',
-  SyncState.syncing: 'Syncing · 3 changes left',
+  SyncState.syncing: 'Syncing…',
   SyncState.synced: 'Synced 10 s ago',
-  SyncState.error: 'Sync failed',
+  SyncState.error: 'Sync error',
 };
 
 const _labels = {
   SyncState.offline: 'Offline. 3 changes waiting',
-  SyncState.syncing: 'Syncing. 3 changes left',
+  SyncState.syncing: 'Syncing…',
   SyncState.synced: 'Synced',
-  SyncState.error: 'Sync failed',
+  SyncState.error: 'Sync error',
 };
+
+/// The design spec's color pair (background, text and icon) for each state.
+(Color, Color) _expectedColors(ColorScheme s, SyncState state) =>
+    switch (state) {
+      SyncState.offline => (s.surfaceContainerHighest, s.onSurface),
+      SyncState.syncing => (s.primaryContainer, s.onPrimaryContainer),
+      SyncState.synced => (s.secondaryContainer, s.onSecondaryContainer),
+      SyncState.error => (s.errorContainer, s.onErrorContainer),
+    };
+
+/// The banner's synced text [ago] after [lastSyncedAt].
+Future<void> _pumpSynced(WidgetTester tester, Duration ago) =>
+    tester.pumpWidget(
+      _app(
+        SyncStatusBanner(
+          state: SyncState.synced,
+          lastSyncedAt: _now.subtract(ago),
+          clock: () => _now,
+        ),
+      ),
+    );
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -56,15 +77,86 @@ void main() {
         );
         final scheme = Theme.of(tester.element(find.byType(SyncStatusBanner)))
             .colorScheme;
-        expect({
-          scheme.surfaceContainerHighest,
-          scheme.secondaryContainer,
-          scheme.primaryContainer,
-          scheme.errorContainer,
-        }, contains(material.color));
+        final (background, foreground) = _expectedColors(scheme, state);
+        expect(material.color, background);
+        expect(
+          tester.widget<Text>(find.text(_texts[state]!)).style?.color,
+          foreground,
+        );
       });
     }
   }
+
+  group(
+    'design spec (data/design/144-free-sync-status-package-for-pub-dev.md)',
+    () {
+      testWidgets('offline with 0 pending shows "Offline" alone', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_app(_banner(SyncState.offline, pending: 0)));
+        expect(find.text('Offline'), findsOneWidget);
+        await tester.pumpWidget(_app(_banner(SyncState.offline, pending: 1)));
+        expect(find.text('Offline · 1 change waiting'), findsOneWidget);
+      });
+
+      testWidgets('under 10 s shows "just now"', (tester) async {
+        await _pumpSynced(tester, const Duration(seconds: 9));
+        expect(find.text('Synced just now'), findsOneWidget);
+        await _pumpSynced(tester, Duration.zero);
+        expect(find.text('Synced just now'), findsOneWidget);
+        await _pumpSynced(tester, const Duration(seconds: 10));
+        expect(find.text('Synced 10 s ago'), findsOneWidget);
+      });
+
+      testWidgets('syncing shows "Syncing…"', (tester) async {
+        await tester.pumpWidget(_app(_banner(SyncState.syncing, pending: 5)));
+        expect(find.text('Syncing…'), findsOneWidget);
+      });
+
+      testWidgets('error adds " · Tap to retry" only when onTap is set', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_app(_banner(SyncState.error)));
+        expect(find.text('Sync error'), findsOneWidget);
+        expect(find.textContaining('Tap to retry'), findsNothing);
+        await tester.pumpWidget(_app(_banner(SyncState.error, onTap: () {})));
+        expect(find.text('Sync error · Tap to retry'), findsOneWidget);
+      });
+
+      for (final brightness in Brightness.values) {
+        testWidgets('syncing is primaryContainer, synced is secondaryContainer '
+            '(${brightness.name})', (tester) async {
+          for (final (state, pick) in [
+            (SyncState.syncing, (ColorScheme s) => s.primaryContainer),
+            (SyncState.synced, (ColorScheme s) => s.secondaryContainer),
+          ]) {
+            await tester.pumpWidget(
+              _app(_banner(state), brightness: brightness),
+            );
+            final scheme = Theme.of(
+              tester.element(find.byType(SyncStatusBanner)),
+            ).colorScheme;
+            final material = tester.widget<Material>(
+              find.descendant(
+                of: find.byType(SyncStatusBanner),
+                matching: find.byType(Material),
+              ),
+            );
+            expect(material.color, pick(scheme), reason: state.name);
+          }
+        });
+      }
+
+      testWidgets('over 24 h shows hours, not days', (tester) async {
+        await _pumpSynced(tester, const Duration(hours: 30, minutes: 59));
+        expect(find.text('Synced 30 h ago'), findsOneWidget);
+        await _pumpSynced(tester, const Duration(hours: 24));
+        expect(find.text('Synced 24 h ago'), findsOneWidget);
+        await _pumpSynced(tester, const Duration(minutes: 59, seconds: 59));
+        expect(find.text('Synced 59 min ago'), findsOneWidget);
+      });
+    },
+  );
 
   testWidgets('texts can be overridden', (tester) async {
     await tester.pumpWidget(
@@ -118,9 +210,10 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_app(_banner(SyncState.error)));
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      // The banner's one node carries the text label; the icon adds nothing to it.
       expect(
-        find.bySemanticsLabel(RegExp('error', caseSensitive: false)),
-        findsNothing,
+        tester.getSemantics(find.byType(SyncStatusBanner)).label,
+        'Sync error',
       );
       var children = 0;
       tester.getSemantics(find.byType(SyncStatusBanner)).visitChildren((_) {

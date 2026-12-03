@@ -43,7 +43,7 @@ class SyncStatusBanner extends StatefulWidget {
   /// The state to show.
   final SyncState state;
 
-  /// How many changes wait to be uploaded. Shown while offline or syncing.
+  /// How many changes wait to be uploaded. Shown while offline ("Offline" alone when 0).
   final int pendingCount;
 
   /// When the last sync finished. Shown while synced.
@@ -53,16 +53,16 @@ class SyncStatusBanner extends StatefulWidget {
   /// tappable. With it the tap target is at least 48 px high.
   final VoidCallback? onTap;
 
-  /// Replaces "Offline · N changes waiting".
+  /// Replaces "Offline", "Offline · 1 change waiting" and "Offline · N changes waiting".
   final String Function(int pendingCount)? offlineText;
 
-  /// Replaces "Syncing · N changes left".
+  /// Replaces "Syncing…".
   final String Function(int pendingCount)? syncingText;
 
   /// Replaces "Synced 10 s ago". Gets the time since [lastSyncedAt] (null if unknown).
   final String Function(Duration? ago)? syncedText;
 
-  /// Replaces "Sync failed".
+  /// Replaces "Sync error" (and "Sync error · Tap to retry" when [onTap] is set).
   final String? errorText;
 
   /// The current time. Tests can pass a fake one.
@@ -92,43 +92,45 @@ class _SyncStatusBannerState extends State<SyncStatusBanner> {
 
   static String _plural(int n) => n == 1 ? '1 change' : '$n changes';
 
+  /// "just now" under 10 s, then whole seconds, minutes and hours, rounded down. Hours never
+  /// turn into days: 30 hours is "30 h ago". A time in the future (clock change) is "just now".
   static String _ago(Duration d) {
-    if (d.inSeconds < 60) return '${d.inSeconds < 0 ? 0 : d.inSeconds} s';
-    if (d.inMinutes < 60) return '${d.inMinutes} min';
-    if (d.inHours < 24) return '${d.inHours} h';
-    return '${d.inDays} d';
+    if (d.inSeconds < 10) return 'just now';
+    if (d.inSeconds < 60) return '${d.inSeconds} s ago';
+    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+    return '${d.inHours} h ago';
   }
 
-  /// The text for screen readers: state and pending count only, never the time.
-  String get _semanticsLabel {
+  /// The default offline, syncing and error texts. [separator] joins the parts: " · " on screen,
+  /// ". " for screen readers.
+  String _text(String separator) {
     final n = widget.pendingCount;
     switch (widget.state) {
       case SyncState.offline:
-        return widget.offlineText?.call(n) ?? 'Offline. ${_plural(n)} waiting';
+        return widget.offlineText?.call(n) ??
+            (n <= 0 ? 'Offline' : 'Offline$separator${_plural(n)} waiting');
       case SyncState.syncing:
-        return widget.syncingText?.call(n) ?? 'Syncing. ${_plural(n)} left';
+        return widget.syncingText?.call(n) ?? 'Syncing…';
       case SyncState.synced:
         return 'Synced';
       case SyncState.error:
-        return widget.errorText ?? 'Sync failed';
+        return widget.errorText ??
+            (widget.onTap == null
+                ? 'Sync error'
+                : 'Sync error${separator}Tap to retry');
     }
   }
 
+  /// The text for screen readers: state and pending count only, never the time, so the 30 s
+  /// refresh is not announced.
+  String get _semanticsLabel => _text('. ');
+
   String get _visibleText {
-    final n = widget.pendingCount;
-    switch (widget.state) {
-      case SyncState.offline:
-        return widget.offlineText?.call(n) ?? 'Offline · ${_plural(n)} waiting';
-      case SyncState.syncing:
-        return widget.syncingText?.call(n) ?? 'Syncing · ${_plural(n)} left';
-      case SyncState.synced:
-        final at = widget.lastSyncedAt;
-        final ago = at == null ? null : widget.clock().difference(at);
-        return widget.syncedText?.call(ago) ??
-            (ago == null ? 'Synced' : 'Synced ${_ago(ago)} ago');
-      case SyncState.error:
-        return widget.errorText ?? 'Sync failed';
-    }
+    if (widget.state != SyncState.synced) return _text(' · ');
+    final at = widget.lastSyncedAt;
+    final ago = at == null ? null : widget.clock().difference(at);
+    return widget.syncedText?.call(ago) ??
+        (ago == null ? 'Synced' : 'Synced ${_ago(ago)}');
   }
 
   IconData get _icon => switch (widget.state) {
@@ -140,8 +142,8 @@ class _SyncStatusBannerState extends State<SyncStatusBanner> {
 
   (Color, Color) _colors(ColorScheme s) => switch (widget.state) {
     SyncState.offline => (s.surfaceContainerHighest, s.onSurface),
-    SyncState.syncing => (s.secondaryContainer, s.onSecondaryContainer),
-    SyncState.synced => (s.primaryContainer, s.onPrimaryContainer),
+    SyncState.syncing => (s.primaryContainer, s.onPrimaryContainer),
+    SyncState.synced => (s.secondaryContainer, s.onSecondaryContainer),
     SyncState.error => (s.errorContainer, s.onErrorContainer),
   };
 
