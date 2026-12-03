@@ -1,8 +1,9 @@
-/// Sync status for offline-first Flutter apps.
+/// A small sync status banner for offline-first Flutter apps.
 ///
-/// This is the package skeleton. Its widgets come through the Varkyn delivery chain (engine work
-/// item "Free sync_status package for pub.dev"): requirements, design, build, test, review.
+/// The app passes the state in; the package tracks nothing and has no sync dependency.
 library;
+
+export 'src/sync_status_banner.dart';
 
 /// The package version. Kept equal to `version:` in pubspec.yaml (test/version_test.dart).
 const String varkynSyncStatusVersion = '0.0.1';
