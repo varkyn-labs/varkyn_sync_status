@@ -7,6 +7,13 @@ entry with `python scripts/changelog.py --what ... --why ...`. -->
 
 Current version (pubspec.yaml). Every change, newest first:
 
+### 2026-12-03 16:28 PKT
+- **What changed:** README: added a link to the Varkyn site (https://varkyn-labs.github.io) under Related, next to the Lite link
+- **Why:** Owner request 2026-12-03 for engine work item varkyn-labs/varkyn#144: its requirements (criterion 5) need the README to link to the Lite repo and the site, and the reviewer's link check only accepts URLs already in the repo, so the Builder's PR adding the site link would have been flagged
+- **Files:** `README.md`
+- **Triggered by:** owner request 2026-12-03; varkyn-labs/varkyn#144
+- **Model used:** claude-code
+
 ### 2026-12-03 11:03 PKT
 - **What changed:** Added .pubignore: change entries, scripts and workflows stay out of the pub.dev archive; it repeats .gitignore's patterns (pub ignores .gitignore once .pubignore exists), including the secrets block
 - **Why:** The first pub publish --dry-run listed changes/ and scripts/ in the archive: repo tooling must not ship to pub.dev users
