@@ -3,9 +3,21 @@
 Sync status for offline-first Flutter apps: show users whether their local changes have reached
 the server yet. Free and open source (MIT), by Varkyn.
 
-**Status: not published yet.** This repository holds the package skeleton. The package itself is
-being built through Varkyn's delivery chain: requirements, design, build, test and review, each
-in its own pull request. It will be on [pub.dev](https://pub.dev) once it is released.
+## Use it
+```dart
+SyncStatusBanner(
+  state: SyncState.offline, // offline, syncing, synced or error
+  pendingCount: 3,          // "Offline · 3 changes waiting"
+  lastSyncedAt: lastSync,   // "Synced 10 s ago" (refreshes every 30 s)
+  onTap: retry,             // optional; the tap target is at least 48 px
+)
+```
+You pass the state in; the package has no sync engine and no dependencies besides Flutter.
+Colors come from your `Theme` (light and dark). Texts are English by default; pass `offlineText`,
+`syncingText`, `syncedText` or `errorText` to change them. Screen readers announce only a change
+of state or pending count, not the time refresh. See `example/` for all four states.
+
+**Status: not published yet.** It will be on [pub.dev](https://pub.dev) once it is released.
 
 ## Requirements
 Flutter 3.47.0 or newer (Dart 3.13.0).
