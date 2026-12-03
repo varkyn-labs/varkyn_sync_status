@@ -1,0 +1,27 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.idea/
+*.iml
+
+# Flutter/Dart/Pub related
+**/doc/api/
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Keys and signing secrets: never commit them (scripts/check_tracked_secrets.py fails CI if tracked)
+.env
+.env.*
+!.env.example
+dart_defines*.json
+!dart_defines.example.json
+key.properties
+*.jks
+*.keystore

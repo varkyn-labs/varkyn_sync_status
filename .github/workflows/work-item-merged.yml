@@ -1,0 +1,52 @@
+name: Work item merged (notify the engine)
+
+# Copy this file to .github/workflows/work-item-merged.yml in each product repo. Canonical copy:
+# varkyn-labs/varkyn products/workflows/work-item-merged.yml (operating architecture v3, Phase B).
+#
+# When a pull request here that names an engine work item ("Work item: varkyn-labs/varkyn#N", as the
+# Builder writes it) is merged, comment a merge notice on that engine issue. The engine's stage
+# router reads this PR through the API (merged? names that item? has the reviewer's result?) before
+# it moves the item from review to release, so a notice alone can't move anything.
+# Token: Varkyn Bot, the engine repo only, issues write only. PR text reaches the shell only
+# through environment variables.
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.body, 'Work item:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Work item number
+        id: item
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          N="$(printf '%s\n' "$PR_BODY" | grep -oiE 'work item:[[:space:]]*varkyn-labs/varkyn#[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)"
+          echo "number=$N" >> "$GITHUB_OUTPUT"
+
+      - name: Mint Varkyn Bot token (engine issues only)
+        id: token
+        if: steps.item.outputs.number != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.VARKYN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.VARKYN_APP_PRIVATE_KEY }}
+          owner: varkyn-labs
+          repositories: varkyn
+          permission-issues: write
+
+      - name: Merge notice on the engine work item
+        if: steps.item.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_REF: ${{ github.repository }}#${{ github.event.pull_request.number }}
+          ITEM: ${{ steps.item.outputs.number }}
+        run: |
+          printf '🔀 Build PR merged: %s\n<!-- varkyn-merged: %s -->\n' "$PR_URL" "$PR_REF" > /tmp/notice.md
+          gh api "repos/varkyn-labs/varkyn/issues/$ITEM/comments" -F body=@/tmp/notice.md > /dev/null

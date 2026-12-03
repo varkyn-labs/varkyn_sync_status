@@ -1,0 +1,50 @@
+name: CI
+
+# Format, analyze, test and validate the package (dart pub publish --dry-run), and make sure no
+# secret file is tracked. The package has no private dependencies and needs no secrets, so this
+# also runs for pull requests from forks. Publishing to pub.dev is the owner's, by hand.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  tracked-secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: No tracked secret files (dart_defines*.json, .env, key.properties, *.jks, *.keystore)
+        run: python3 scripts/check_tracked_secrets.py
+
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7   # same version as the kit's and Lite's CI
+          cache: true
+      # The lockfile is committed: CI fails if pub get would change it. Only a PR that changes
+      # dependencies on purpose updates pubspec.lock (pub.dev never ships it).
+      - name: Get packages (lockfile must not drift)
+        run: flutter pub get --enforce-lockfile
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
+      - name: Package is valid for pub.dev (dry run, nothing is published)
+        run: flutter pub publish --dry-run
