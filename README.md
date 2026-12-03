@@ -24,6 +24,7 @@ CI runs the same on every pull request (the dry run publishes nothing), and fail
 ## Related
 - [Varkyn Offline-First Starter Lite](https://github.com/varkyn-labs/varkyn-offline-starter-lite):
   a free, offline-only Flutter starter (Drift and Riverpod).
+- [Varkyn](https://varkyn-labs.github.io): the site of the team that makes this package.
 
 ## Contributing
 Pull requests are welcome. Every change adds an entry with a reason:
