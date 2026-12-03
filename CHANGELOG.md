@@ -7,6 +7,20 @@ entry with `python scripts/changelog.py --what ... --why ...`. -->
 
 Current version (pubspec.yaml). Every change, newest first:
 
+### 2026-12-03 17:32 PKT
+- **What changed:** Fixed CI and matched the banner to the design spec (engine data/design/144-free-sync-status-package-for-pub-dev.md): committed example/pubspec.lock, so 'flutter pub get --enforce-lockfile' works in example/; 'Offline' alone when pendingCount is 0; 'Synced just now' under 10 s; 'Syncing…'; 'Sync error', plus ' · Tap to retry' only when onTap is set (screen-reader labels match); syncing uses primaryContainer and synced secondaryContainer; over 24 h shows '{n} h ago' instead of days; the example app shows the default texts; a test for each point, and the color test now checks the exact pair per state
+- **Why:** Owner request 2026-12-03 on build PR #4 for engine work item varkyn-labs/varkyn#144: analyze-and-test failed ('Cannot do --enforce-lockfile without an existing pubspec.lock' in ./example), and the texts and colors differed from the design spec while QA checks only numbered criteria
+- **Files:** `example/pubspec.lock`, `example/lib/main.dart`, `lib/src/sync_status_banner.dart`, `test/sync_status_banner_test.dart`
+- **Triggered by:** varkyn-labs/varkyn#144; owner request 2026-12-03
+- **Model used:** claude-code
+
+### 2026-12-03 17:23 PKT
+- **What changed:** Added the SyncStatusBanner widget and SyncState enum (offline, syncing, synced, error) with theme colors, overridable texts, screen-reader labels (state and pending count only, no 30 s time refresh), 48 px tap target with onTap; an example app in example/; 20 tests (per state in light and dark, accessibility, README links, no hard-coded colors); README usage section
+- **Why:** Work item varkyn-labs/varkyn#144: free sync status package for pub.dev, acceptance criteria 1-5, 8 and 9
+- **Files:** `lib/varkyn_sync_status.dart`, `lib/src/sync_status_banner.dart`, `example/pubspec.yaml`, `example/analysis_options.yaml`, `example/lib/main.dart`, `test/sync_status_banner_test.dart`, `README.md`
+- **Triggered by:** varkyn-labs/varkyn#144
+- **Model used:** claude-code
+
 ### 2026-12-03 16:28 PKT
 - **What changed:** README: added a link to the Varkyn site (https://varkyn-labs.github.io) under Related, next to the Lite link
 - **Why:** Owner request 2026-12-03 for engine work item varkyn-labs/varkyn#144: its requirements (criterion 5) need the README to link to the Lite repo and the site, and the reviewer's link check only accepts URLs already in the repo, so the Builder's PR adding the site link would have been flagged
