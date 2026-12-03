@@ -1,0 +1,25 @@
+name: Changelog check
+
+# Every pull request that changes files must add a change entry in changes/ with a real "Why",
+# and never edit an existing one (scripts/changelog.py). Dependency-only Dependabot PRs are exempt.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Every change is logged with a reason
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 scripts/changelog.py --check "origin/${{ github.base_ref }}"

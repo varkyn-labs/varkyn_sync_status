@@ -1,0 +1,33 @@
+# What pub.dev must NOT get. When this file exists pub ignores .gitignore, so its patterns are
+# repeated here. Repo tooling (change entries, scripts, workflows) stays on GitHub only.
+/changes/
+/scripts/
+/.github/
+
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.idea/
+*.iml
+
+# Flutter/Dart/Pub related
+**/doc/api/
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Keys and signing secrets: never commit them (scripts/check_tracked_secrets.py fails CI if tracked)
+.env
+.env.*
+!.env.example
+dart_defines*.json
+!dart_defines.example.json
+key.properties
+*.jks
+*.keystore

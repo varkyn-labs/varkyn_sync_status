@@ -1,0 +1,20 @@
+name: varkyn_sync_status
+description: >-
+  Sync status for offline-first Flutter apps: show users whether their local changes have reached
+  the server yet. Free and open source, by Varkyn.
+version: 0.0.1
+repository: https://github.com/varkyn-labs/varkyn_sync_status
+
+environment:
+  # Same floor as the Varkyn Offline-First Starter (Flutter 3.47.0 / Dart 3.13.0).
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

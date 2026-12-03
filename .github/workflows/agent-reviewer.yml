@@ -1,0 +1,90 @@
+name: Reviewer agent (agent pull requests)
+
+# Runs the Varkyn engine's reviewer (varkyn-labs/varkyn, agents/reviewer/) on pull requests from
+# agent/ branches, like the engine's own agent-reviewer.yml. The reviewer code comes from the
+# ENGINE at main, checked out with a Varkyn Bot token that can only read the engine, so a pull
+# request here can never change the checks that review it. This repo is read as data only.
+# Checks for a code repo: a, b, c, d, f, the model pass g, h, and l (a work item's build PR adds a
+# change entry; operating architecture v3, Phase B). The report-only checks (i, j, k)
+# and the CEO-plan money check (e) are off. It posts ONE comment and adds needs-owner on any
+# failure; it never approves, merges or pushes. PR title and body are untrusted: they reach the
+# script only through environment variables.
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write     # the one comment
+  issues: write            # the needs-owner label (created on first use)
+  actions: read            # budget guard counts earlier reviewer runs in this repo
+
+concurrency:
+  group: agent-reviewer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: startsWith(github.head_ref, 'agent/') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mint a read-only token for the engine
+        id: engine-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.VARKYN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.VARKYN_APP_PRIVATE_KEY }}
+          owner: varkyn-labs
+          repositories: varkyn
+          permission-contents: read
+
+      - name: Check out the engine at main (trusted reviewer code)
+        uses: actions/checkout@v7
+        with:
+          repository: varkyn-labs/varkyn
+          ref: main
+          token: ${{ steps.engine-token.outputs.token }}
+          path: engine
+          persist-credentials: false
+
+      # Full history: the PR's base and head commits are both read with git (never run).
+      - name: Check out this repo (read as data only)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          path: product
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r engine/requirements.txt -q
+
+      - name: Budget guard (daily cap on reviewer model passes)
+        id: guard
+        working-directory: engine
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}   # count this repo's reviewer runs
+        run: python3 scripts/budget_guard.py --reviewer
+
+      - name: Review and comment
+        working-directory: engine
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MODEL_PASS: ${{ steps.guard.outputs.allowed }}
+          # Private chain only (engine router/models.yaml 'reviewer'): no-training providers.
+          # Repository secrets: on GitHub Free, organization secrets don't reach private repos.
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+        run: python3 agents/reviewer/review.py --repo-dir ../product --checks a,b,c,d,f,g,h,l --base "$BASE_SHA" --head "$HEAD_SHA"

@@ -1,0 +1,14 @@
+# Weekly dependency update pull requests; they go through CI and the owner merges them.
+# Dependabot PRs that only change dependency files need no change entry (scripts/changelog.py).
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: "/"            # pubspec.yaml
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"            # .github/workflows/*.yml
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
