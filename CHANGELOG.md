@@ -7,6 +7,13 @@ entry with `python scripts/changelog.py --what ... --why ...`. -->
 
 Current version (pubspec.yaml). Every change, newest first:
 
+### 2026-12-04 15:33 PKT
+- **What changed:** Added publish.yml: pushing a v<version> tag publishes the package to pub.dev with GitHub OIDC (no secrets), after a tag/pubspec version check, pub get with the lockfile, analyze and tests, on Flutter 3.47.7 like CI; gated by the pub.dev environment. Added scripts/test_publish_workflow.py (run by a new CI job) that checks the trigger, OIDC-only auth, the Flutter pin and the step order. README now links the pub.dev page and explains releases.
+- **Why:** Work item varkyn-labs/varkyn#144 was published by hand as 0.0.1 on 2026-12-04; the owner asked for automated pub.dev publishing so later versions need no stored credential and always run the tests first
+- **Files:** `.github/workflows/publish.yml`, `scripts/test_publish_workflow.py`, `.github/workflows/ci.yml`, `README.md`
+- **Triggered by:** owner request after the 0.0.1 release (varkyn-labs/varkyn#144)
+- **Model used:** claude-code
+
 ### 2026-12-03 17:32 PKT
 - **What changed:** Fixed CI and matched the banner to the design spec (engine data/design/144-free-sync-status-package-for-pub-dev.md): committed example/pubspec.lock, so 'flutter pub get --enforce-lockfile' works in example/; 'Offline' alone when pendingCount is 0; 'Synced just now' under 10 s; 'Syncing…'; 'Sync error', plus ' · Tap to retry' only when onTap is set (screen-reader labels match); syncing uses primaryContainer and synced secondaryContainer; over 24 h shows '{n} h ago' instead of days; the example app shows the default texts; a test for each point, and the color test now checks the exact pair per state
 - **Why:** Owner request 2026-12-03 on build PR #4 for engine work item varkyn-labs/varkyn#144: analyze-and-test failed ('Cannot do --enforce-lockfile without an existing pubspec.lock' in ./example), and the texts and colors differed from the design spec while QA checks only numbered criteria
