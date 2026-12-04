@@ -17,7 +17,7 @@ Colors come from your `Theme` (light and dark). Texts are English by default; pa
 `syncingText`, `syncedText` or `errorText` to change them. Screen readers announce only a change
 of state or pending count, not the time refresh. See `example/` for all four states.
 
-**Status: not published yet.** It will be on [pub.dev](https://pub.dev) once it is released.
+On pub.dev: [varkyn_sync_status](https://pub.dev/packages/varkyn_sync_status).
 
 ## Requirements
 Flutter 3.47.0 or newer (Dart 3.13.0).
@@ -32,6 +32,11 @@ flutter pub publish --dry-run
 ```
 CI runs the same on every pull request (the dry run publishes nothing), and fails if a secret file
 (`.env`, `dart_defines*.json`, `key.properties`, `*.jks`, `*.keystore`) is tracked.
+
+## Releases
+Pushing a tag `v<version>` that matches `version:` in `pubspec.yaml` publishes that version to
+pub.dev (`.github/workflows/publish.yml`): it runs the tests first and signs in with GitHub's
+OIDC token, so no pub.dev credential is stored. Only the maintainer pushes release tags.
 
 ## Related
 - [Varkyn Offline-First Starter Lite](https://github.com/varkyn-labs/varkyn-offline-starter-lite):

@@ -2,7 +2,8 @@ name: CI
 
 # Format, analyze, test and validate the package (dart pub publish --dry-run), and make sure no
 # secret file is tracked. The package has no private dependencies and needs no secrets, so this
-# also runs for pull requests from forks. Publishing to pub.dev is the owner's, by hand.
+# also runs for pull requests from forks. Publishing to pub.dev is publish.yml's, when the owner
+# pushes a v<version> tag.
 on:
   pull_request:
   push:
@@ -25,6 +26,14 @@ jobs:
       - uses: actions/checkout@v7
       - name: No tracked secret files (dart_defines*.json, .env, key.properties, *.jks, *.keystore)
         run: python3 scripts/check_tracked_secrets.py
+
+  workflow-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: publish.yml publishes only on v* tags, with OIDC, the CI Flutter version, after the tests
+        run: python3 scripts/test_publish_workflow.py
 
   analyze-and-test:
     runs-on: ubuntu-latest
