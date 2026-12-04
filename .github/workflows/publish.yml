@@ -1,0 +1,56 @@
+name: Publish to pub.dev
+
+# Automated publishing (https://dart.dev/tools/pub/automated-publishing): pushing a tag v<version>
+# publishes that version with a short-lived GitHub OIDC token. No secret, no pub.dev credential is
+# stored anywhere. pub.dev accepts the token only for a tag push in varkyn-labs/varkyn_sync_status
+# that matches the tag pattern v{{version}} and, once it is required there, the pub.dev environment.
+#
+# Only the owner pushes v* tags (Release & Operations SOP, "pub.dev packages"; agents never do).
+# Publishing can't be undone: a published version can only be retracted, never replaced.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# One publish at a time, never cancelled half way.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Must match "Require GitHub Actions environment" on pub.dev. In GitHub, the environment's
+    # required reviewer (the owner) approves each publish before this job starts.
+    environment: pub.dev
+    permissions:
+      contents: read
+      id-token: write   # the OIDC token pub.dev checks; nothing else can publish
+    steps:
+      - uses: actions/checkout@v7
+      # setup-dart exchanges the OIDC token for a pub.dev token and stores it in pub's config,
+      # which the Flutter SDK's pub below uses too.
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7   # same as ci.yml (scripts/test_publish_workflow.py checks it)
+          cache: true
+      - name: Tag matches the pubspec version
+        run: |
+          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '[:space:]')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match pubspec.yaml version $version (expected v$version). Nothing published."
+            exit 1
+          fi
+      - name: Get packages (lockfile must not drift)
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
+      - name: Publish
+        run: flutter pub publish --force
