@@ -1,7 +1,10 @@
-name: Reviewer agent (agent pull requests)
+name: Reviewer agent (every pull request to main)
 
-# Runs the Varkyn engine's reviewer (varkyn-labs/varkyn, agents/reviewer/) on pull requests from
-# agent/ branches, like the engine's own agent-reviewer.yml. The reviewer code comes from the
+# Runs the Varkyn engine's reviewer (varkyn-labs/varkyn, agents/reviewer/) on EVERY pull request
+# to main, whoever opened it, and on agent/ pull requests to any other base, like the engine's own
+# agent-reviewer.yml (owner, after engine PR varkyn-labs/varkyn#176: until then only agent/ branches
+# were reviewed, so ops and bot PRs never were). Pull requests from forks are skipped: they get no
+# secrets, so the engine can't be checked out (the owner reviews those). The reviewer code comes from the
 # ENGINE at main, checked out with a Varkyn Bot token that can only read the engine, so a pull
 # request here can never change the checks that review it. This repo is read as data only.
 # Checks for a code repo: a, b, c, d, f, the model pass g, h, and l (a work item's build PR adds a
@@ -11,7 +14,7 @@ name: Reviewer agent (agent pull requests)
 # script only through environment variables.
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -25,7 +28,9 @@ concurrency:
 
 jobs:
   review:
-    if: startsWith(github.head_ref, 'agent/') && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event.pull_request.base.ref == 'main' || startsWith(github.head_ref, 'agent/'))
+      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
