@@ -7,6 +7,13 @@ entry with `python scripts/changelog.py --what ... --why ...`. -->
 
 Current version (pubspec.yaml). Every change, newest first:
 
+### 2026-12-07 09:12 PKT
+- **What changed:** Reviewer agent (.github/workflows/agent-reviewer.yml) now runs on every pull request to main from this repo, not only agent/ branches, and on reopen; agent/ PRs to other bases are still reviewed; fork PRs still skip (no secrets to check out the engine)
+- **Why:** Owner request 2026-12-07 after engine PR varkyn-labs/varkyn#176 found the engine's reviewer skipped every non-agent PR; this repo had the same 'agent/ only' trigger, so PRs #1, #2, #3, #5, #6, #7 were never reviewed
+- **Files:** `.github/workflows/agent-reviewer.yml`
+- **Triggered by:** owner request 2026-12-07; varkyn-labs/varkyn#176
+- **Model used:** claude-code
+
 ### 2026-12-04 15:33 PKT
 - **What changed:** Added publish.yml: pushing a v<version> tag publishes the package to pub.dev with GitHub OIDC (no secrets), after a tag/pubspec version check, pub get with the lockfile, analyze and tests, on Flutter 3.47.7 like CI; gated by the pub.dev environment. Added scripts/test_publish_workflow.py (run by a new CI job) that checks the trigger, OIDC-only auth, the Flutter pin and the step order. README now links the pub.dev page and explains releases.
 - **Why:** Work item varkyn-labs/varkyn#144 was published by hand as 0.0.1 on 2026-12-04; the owner asked for automated pub.dev publishing so later versions need no stored credential and always run the tests first
